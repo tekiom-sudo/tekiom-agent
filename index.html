@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5b46">
+<title>WhatsApp Voice Agent</title>
+<style>
+:root{--bg:#f3f5f2;--card:#fff;--ink:#16211c;--mute:#5d6b63;--line:#dde4df;--brand:#0f7a5a;--brand2:#0b5e45;--soft:#e3f2ec;--accent:#6b4fd8;--accsoft:#eee9ff;--warn:#a85a05;--warnbg:#fff3df;--bad:#b42318;--badbg:#fdecea;--in:#fff;--out:#d9f3e6;--nav:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1411;--card:#161f1a;--ink:#e5ede8;--mute:#95a49b;--line:#29352e;--brand:#2fc58f;--brand2:#25a577;--soft:#173328;--accent:#a593ff;--accsoft:#251f42;--warn:#f0a94a;--warnbg:#33260f;--bad:#f2867c;--badbg:#3a1714;--in:#1c2621;--out:#1b3a2c;--nav:#131b17}}
+:root[data-theme=dark]{--bg:#0e1411;--card:#161f1a;--ink:#e5ede8;--mute:#95a49b;--line:#29352e;--brand:#2fc58f;--brand2:#25a577;--soft:#173328;--accent:#a593ff;--accsoft:#251f42;--warn:#f0a94a;--warnbg:#33260f;--bad:#f2867c;--badbg:#3a1714;--in:#1c2621;--out:#1b3a2c;--nav:#131b17}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+textarea{resize:vertical;min-height:84px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 5px}
+.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--brand);color:#fff;font-weight:650;cursor:pointer;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:var(--brand2)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{background:var(--soft)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;min-height:36px;font-size:14px}.btn.wide{width:100%}
+.btn.rec{background:var(--accent)}.btn.rec.on{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.muted{color:var(--mute)}.small{font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;background:var(--soft);color:var(--brand2);white-space:nowrap}
+:root[data-theme=dark] .pill,:root:not([data-theme=light]) .pill{color:var(--brand)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.v{background:var(--accsoft);color:var(--accent)}
+.hidden{display:none!important}
+h2{margin:0 0 4px;font-size:20px}h3{margin:0 0 6px;font-size:16px}.sub{margin:0 0 16px;color:var(--mute)}
+.hint{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+code{background:var(--soft);padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}
+/* login */
+#login{min-height:100%;display:grid;place-items:center;padding:16px}
+#login .card{width:100%;max-width:420px;padding:24px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.logo i{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--accent));display:grid;place-items:center;color:#fff;font-style:normal;flex:none}
+/* shell */
+#app{min-height:100%}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header .logo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+main{padding:16px 16px 96px}
+.wrap{max-width:980px;margin:0 auto}
+nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);background:var(--nav);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav#nav button{border:0;background:transparent;padding:8px 1px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);font-size:10.5px;font-weight:650;cursor:pointer;position:relative}
+nav#nav button svg{width:23px;height:23px}
+nav#nav button.on{color:var(--brand)}
+nav#nav .dot{position:absolute;top:5px;left:calc(50% + 6px);background:var(--bad);color:#fff;border-radius:99px;font-size:10px;padding:0 5px;line-height:16px}
+@media (min-width:860px){
+  .play{height:calc(100vh - 300px)}
+  nav#nav{position:sticky;top:57px;bottom:auto;display:flex;justify-content:center;gap:6px;border-top:0;border-bottom:1px solid var(--line);padding:6px}
+  nav#nav button{flex-direction:row;font-size:14px;padding:8px 14px;border-radius:9px;gap:7px}
+  nav#nav button svg{width:18px;height:18px}
+  nav#nav button.on{background:var(--soft)}
+  nav#nav .dot{position:static}
+  main{padding-bottom:30px}
+}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media (min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.check{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.check:first-of-type{border-top:0}
+.tick{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;font-size:14px;background:var(--line);color:var(--mute)}
+.tick.ok{background:var(--brand);color:#fff}
+/* chats */
+.inbox{display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 150px);min-height:420px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.clist{border-right:1px solid var(--line);overflow:auto}
+.citem{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.citem:hover,.citem.on{background:var(--soft)}
+.citem .nm{font-weight:650;display:flex;justify-content:space-between;gap:6px}
+.pv{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:var(--brand);color:#fff;border-radius:99px;font-size:11px;padding:0 7px;font-weight:700}
+.thread{display:flex;flex-direction:column;min-width:0;min-height:0}
+.thead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.m{max-width:85%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;border:1px solid var(--line)}
+.m.in{background:var(--in);align-self:flex-start;border-bottom-left-radius:4px}.m.out{background:var(--out);align-self:flex-end;border-bottom-right-radius:4px}
+.m.voice{border-left:3px solid var(--accent)}
+.m .meta{font-size:11px;color:var(--mute);margin-top:3px;text-align:right}
+.m .err{color:var(--bad);font-size:12px}
+.compose{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px;align-items:flex-end}
+.compose textarea{min-height:46px;height:46px}
+.empty{display:grid;place-items:center;min-height:180px;height:100%;color:var(--mute);text-align:center;padding:20px}
+.back{display:none}
+@media (max-width:760px){.inbox{grid-template-columns:1fr;height:calc(100dvh - 160px);border-radius:14px}.inbox.open .clist{display:none}.inbox:not(.open) .thread{display:none}.back{display:inline-flex}}
+/* knowledge */
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 6px;scrollbar-width:none}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 13px;font-weight:650;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--mute)}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer}
+.drop:hover{border-color:var(--brand)}
+.src{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.src:first-child{border-top:0}
+.src .ic{width:38px;height:38px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none;font-size:18px}
+.src .nm{font-weight:650;word-break:break-word}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:600px){.grid2{grid-template-columns:1fr}}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;margin:12px 0 0}
+.switch input{width:22px;height:22px;flex:none;accent-color:var(--brand)}
+/* orders */
+.ocard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ocard.new{border-left:4px solid var(--warn)}
+.ocard .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.ocard .grid2{grid-template-columns:1fr 1fr;gap:0 10px}.ocard .grid2 label{margin-top:8px}.ocard .meta{font-size:12px;color:var(--mute);margin:-2px 0 4px}
+.ocard input,.ocard textarea{padding:8px 10px;font-size:15px}
+.ocard textarea{min-height:60px}
+.pill.new{background:var(--warnbg);color:var(--warn)}
+/* playground */
+.play{display:flex;flex-direction:column;height:calc(100dvh - 330px);min-height:360px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.play .msgs{flex:1}
+audio{width:100%;max-width:260px;height:36px;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:600;z-index:99;max-width:92vw;text-align:center}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="card">
+    <div class="logo"><i>🎙</i><span id="brandName">WhatsApp Voice Agent</span></div>
+    <p class="muted">An AI that answers your WhatsApp customers in their own language — by text, or by voice note in your voice.</p>
+    <div id="urlBox"><label>Your n8n address</label><input id="lUrl" inputmode="url" placeholder="https://n8n.yourdomain.com"></div>
+    <div id="stPass">
+      <label>Email</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" placeholder="you@example.com">
+      <label>Password</label><input id="lPass" type="password" autocomplete="current-password">
+      <button class="btn wide" id="lBtn" style="margin-top:16px">Sign in</button>
+      <p class="small" style="margin-top:14px"><a href="#" id="lForgot">First time here or forgot password?</a></p>
+    </div>
+    <div id="stCode" class="hidden">
+      <p class="small" id="lSent"></p>
+      <label>6-digit code</label><input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font-size:22px;letter-spacing:6px;text-align:center">
+      <div id="newPw" class="hidden"><label>New password (8+ characters)</label><input id="lNew" type="password" autocomplete="new-password"></div>
+      <button class="btn wide" id="lVerify" style="margin-top:16px">Continue</button>
+      <p class="small muted" style="margin-top:10px">This device will stay signed in. <a href="#" id="lBack">Back</a> · <a href="#" id="lResend">Send code again</a></p>
+    </div>
+    <p class="small" id="lErr" style="color:var(--bad)"></p>
+  </div>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <div class="logo grow"><i>🎙</i><span id="hName"></span></div>
+    <span id="hBadge"></span>
+    <button class="btn ghost sm" id="themeBtn" aria-label="Light or dark">◐</button>
+    <button class="btn ghost sm" id="outBtn">Sign out</button>
+  </header>
+  <nav id="nav"></nav>
+  <main><div class="wrap" id="view"></div></main>
+</section>
+
+<script>
+/* ==========================================================================
+   CONFIG — your n8n address (the dashboard talks only to this server).
+   ========================================================================== */
+const DEFAULT_SERVER = 'https://tekiom.app.n8n.cloud';
+const BRAND = 'TEKIOM Voice Agent';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ago = (ts) => { if (!ts) return ''; const s = (Date.now() - ts) / 1e3; if (s < 60) return 'now'; if (s < 3600) return Math.floor(s / 60) + 'm'; if (s < 86400) return Math.floor(s / 3600) + 'h'; return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+const time = (ts) => new Date(ts).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const num = (n) => Number(n || 0).toLocaleString('en-IN');
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3400); }
+document.title = BRAND; $('#brandName').textContent = BRAND;
+if (DEFAULT_SERVER) $('#urlBox').classList.add('hidden');
+
+const S = { base: DEFAULT_SERVER, key: '', me: null, tab: 'home', data: null, open: '', chat: null, play: [] };
+const EP = (p) => S.base.replace(/\/+$/, '') + '/webhook/' + p;
+
+/* ---------------- server calls ---------------- */
+async function api(action, data = {}) {
+  if (S.key === 'demo') return Demo.call(Object.assign({ action }, data));
+  try {
+    const res = await fetch(EP('va-api'), { method: 'POST', body: new URLSearchParams({ p: JSON.stringify(Object.assign({ key: S.key, action }, data)) }) });
+    const t = await res.text();
+    let j; try { j = JSON.parse(t); } catch (e) { return { ok: false, error: 'Server said: ' + t.slice(0, 140) }; }
+    if (j.signedOut && S.me) { store.del('va_token'); location.reload(); }
+    return j;
+  } catch (e) { return { ok: false, error: 'Cannot reach your n8n. Check the address and that the workflow is Published.' }; }
+}
+async function transcribe(blob, save, name) {
+  if (S.key === 'demo') { await new Promise((r) => setTimeout(r, 700)); return { ok: true, text: 'സ്മാർട്ട് പ്ലഗിന് എത്രയാണ് വില?', language: 'mal' }; }
+  const fd = new FormData();
+  fd.append('key', S.key); fd.append('save', save ? '1' : '0'); fd.append('name', name || 'Voice note');
+  fd.append('file', blob, (blob.name || 'voice.' + ((blob.type.split('/')[1] || 'webm').split(';')[0])));
+  try { const r = await fetch(EP('va-stt'), { method: 'POST', body: fd }); return await r.json(); }
+  catch (e) { return { ok: false, error: 'Upload failed. Check your connection and the n8n workflow.' }; }
+}
+async function speak(text) {
+  if (S.key === 'demo') { toast('Voice preview works once your own server is connected'); return null; }
+  try {
+    const r = await fetch(EP('va-tts'), { method: 'POST', body: new URLSearchParams({ p: JSON.stringify({ key: S.key, text }) }) });
+    const b = await r.blob();
+    if (!r.ok || !/audio|octet/.test(b.type) || b.size < 500) { toast('Could not make audio. Check ElevenLabs key and Voice ID in Settings.'); return null; }
+    return URL.createObjectURL(b);
+  } catch (e) { toast('Voice preview failed'); return null; }
+}
+
+/* ---------------- recorder ---------------- */
+const Rec = { mr: null, chunks: [],
+  async start() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    this.mr = new MediaRecorder(stream, type ? { mimeType: type } : {}); this.chunks = [];
+    this.mr.ondataavailable = (e) => e.data.size && this.chunks.push(e.data);
+    this.mr.start();
+  },
+  stop() { return new Promise((res) => { if (!this.mr) return res(null); this.mr.onstop = () => { this.mr.stream.getTracks().forEach((t) => t.stop()); const b = new Blob(this.chunks, { type: this.mr.mimeType || 'audio/webm' }); this.mr = null; res(b); }; this.mr.stop(); }); },
+};
+function recButton(btn, onBlob) {
+  btn.onclick = async () => {
+    if (Rec.mr) { btn.classList.remove('on'); btn.innerHTML = btn.dataset.label; const b = await Rec.stop(); if (b && b.size > 1500) onBlob(b); else toast('Recording too short'); return; }
+    try { await Rec.start(); btn.dataset.label = btn.innerHTML; btn.classList.add('on'); btn.innerHTML = '■ Stop'; }
+    catch (e) { toast('Microphone not allowed in this browser'); }
+  };
+}
+
+/* ---------------- login: email + password → code by email → this device stays signed in ---------------- */
+const L = { mode: 'login', email: '' };
+$('#lUrl').value = store.get('va_base') || DEFAULT_SERVER;
+$('#lEmail').value = store.get('va_email') || '';
+const lErr = (m) => { $('#lErr').textContent = m || ''; };
+const ua = () => (navigator.userAgentData && navigator.userAgentData.mobile ? 'Phone' : /Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Phone' : 'Computer') + ' · ' + ((navigator.userAgent.match(/(Edg|OPR|Chrome|Firefox|Safari)\/[\d]+/) || [''])[0].replace('Edg', 'Edge').replace('OPR', 'Opera'));
+function showCode(r, mode) {
+  L.mode = mode; $('#stPass').classList.add('hidden'); $('#stCode').classList.remove('hidden');
+  $('#newPw').classList.toggle('hidden', mode !== 'reset');
+  $('#lSent').innerHTML = `We emailed a code to <b>${esc(r.to || L.email)}</b>. Check Inbox and Spam.`;
+  $('#lCode').value = ''; $('#lCode').focus();
+}
+function useBase() { S.base = ($('#lUrl').value.trim() || DEFAULT_SERVER).replace(/\/webhook.*$/, ''); if (S.base && !/^https?:\/\//.test(S.base)) S.base = 'https://' + S.base; }
+async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
+$('#lBtn').onclick = () => busy($('#lBtn'), async () => {
+  lErr(''); useBase(); L.email = $('#lEmail').value.trim().toLowerCase();
+  if (L.email === 'demo') { S.key = 'demo'; return start(); }
+  if (!L.email || !$('#lPass').value) return lErr('Enter your email and password.');
+  const r = await api('authStart', { email: L.email, password: $('#lPass').value });
+  if (r.needSetup) { const x = await api('authReset', { email: L.email }); if (!x.ok) return lErr(x.error); toast('First time: set your password'); return showCode(x, 'reset'); }
+  if (!r.ok) return lErr(r.error); store.set('va_email', L.email); showCode(r, 'login');
+});
+$('#lForgot').onclick = (e) => { e.preventDefault(); busy($('#lBtn'), async () => {
+  lErr(''); useBase(); L.email = $('#lEmail').value.trim().toLowerCase();
+  if (!/@/.test(L.email)) return lErr('Type your email first, then tap this again.');
+  const r = await api('authReset', { email: L.email }); if (!r.ok) return lErr(r.error); showCode(r, 'reset');
+}); };
+$('#lVerify').onclick = () => busy($('#lVerify'), async () => {
+  lErr(''); const code = $('#lCode').value.replace(/\D/g, '');
+  if (code.length !== 6) return lErr('Enter the 6-digit code from the email.');
+  const r = L.mode === 'reset' ? await api('authSetPassword', { email: L.email, code, password: $('#lNew').value, ua: ua() }) : await api('authVerify', { email: L.email, code, ua: ua() });
+  if (!r.ok) return lErr(r.error);
+  store.set('va_base', S.base); store.set('va_email', L.email); store.set('va_token', r.token); S.key = r.token; S.me = { email: r.email, role: r.role }; start();
+});
+$('#lResend').onclick = (e) => { e.preventDefault(); busy($('#lVerify'), async () => {
+  const r = L.mode === 'reset' ? await api('authReset', { email: L.email }) : await api('authStart', { email: L.email, password: $('#lPass').value });
+  r.ok ? toast('New code sent') : lErr(r.error);
+}); };
+$('#lBack').onclick = (e) => { e.preventDefault(); lErr(''); $('#stCode').classList.add('hidden'); $('#stPass').classList.remove('hidden'); };
+$('#lPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lBtn').click(); });
+$('#lCode').addEventListener('keydown', (e) => { if (e.key === 'Enter' && L.mode === 'login') $('#lVerify').click(); });
+$('#outBtn').onclick = async () => { if (!confirm('Sign out on this device?')) return; if (S.key !== 'demo') await api('logout'); store.del('va_token'); location.reload(); };
+$('#themeBtn').onclick = () => { const d = document.documentElement; const dark = d.dataset.theme ? d.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; d.dataset.theme = dark ? 'light' : 'dark'; store.set('va_theme', d.dataset.theme); };
+if (store.get('va_theme')) document.documentElement.dataset.theme = store.get('va_theme');
+(async () => {
+  store.del('va_key'); const k = store.get('va_token'); if (!k) return;
+  S.base = store.get('va_base') || DEFAULT_SERVER; S.key = k; $('#lBtn').disabled = true;
+  const r = await api('login'); $('#lBtn').disabled = false;
+  if (r.ok) { S.me = { email: r.email, role: r.role }; start(); } else if (r.signedOut) store.del('va_token'); else lErr(r.error);
+})();
+
+/* ---------------- shell ---------------- */
+const IC = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  chats: '<path d="M4 5h16v11H8l-4 4z"/>',
+  kb: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  orders: '<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  test: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+};
+const TABS = [['home', 'Home'], ['chats', 'Chats'], ['orders', 'Orders'], ['kb', 'Knowledge'], ['test', 'Test'], ['settings', 'Settings']];
+let poll;
+async function start() {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#nav').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg><span>${l}</span></button>`).join('');
+  $('#nav').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.t; render(); scrollTo(0, 0); } };
+  await refresh(); render();
+  clearInterval(poll);
+  poll = setInterval(async () => { if (document.hidden || (S.tab !== 'chats' && S.tab !== 'orders')) return; /* each refresh = 1 n8n execution: poll only on Chats/Orders, every 30 s */ await refresh(); if (S.tab === 'chats') { drawChatList(); if (S.open) loadChat(S.open, true); } else if (!document.activeElement || !document.activeElement.closest('.ocard')) render(); }, 30000);
+}
+async function refresh() {
+  const r = await api('getAll'); if (!r.ok) { toast(r.error); return; }
+  S.data = r; const c = r.cfg;
+  $('#hName').textContent = c.business || BRAND;
+  $('#hBadge').innerHTML = c.botOn ? '<span class="pill">● Live</span>' : '<span class="pill warn">Paused</span>';
+  r.orders = r.orders || [];
+  const unread = r.chats.reduce((a, x) => a + (x.unread || 0), 0), newO = r.orders.filter((o) => o.status === 'new').length;
+  document.querySelectorAll('#nav button').forEach((b) => { const d = b.querySelector('.dot'); if (d) d.remove(); const n = b.dataset.t === 'chats' ? unread : b.dataset.t === 'orders' ? newO : 0; if (n) b.insertAdjacentHTML('beforeend', `<span class="dot">${n}</span>`); });
+}
+function render() {
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tab));
+  ({ home: renderHome, chats: renderChats, orders: renderOrders, kb: renderKB, test: renderTest, settings: renderSettings })[S.tab]();
+}
+
+/* ---------------- HOME ---------------- */
+function renderHome() {
+  const d = S.data, c = d.cfg, st = d.stats;
+  const steps = [
+    [c.pnid && c.waToken, 'Connect WhatsApp', 'Phone Number ID and permanent token', 'settings'],
+    [c.llmKey, 'Add the AI brain', 'Claude, OpenAI or Gemini API key', 'settings'],
+    [c.elKey && c.voiceId, 'Add your voice', 'ElevenLabs key and your cloned Voice ID', 'settings'],
+    [d.sources.length || c.profile, 'Teach your business', 'Business profile, files, website, voice notes', 'kb'],
+    [st.text + st.voice > 0, 'First real reply', 'Message your number from another phone', 'test'],
+  ];
+  const done = steps.filter((s) => s[0]).length;
+  $('#view').innerHTML = `<h2>Hello 👋</h2><p class="sub">${done === steps.length ? 'Your agent is set up and replying.' : `Setup: ${done} of ${steps.length} done.`}</p>
+   <div class="stats">
+    <div class="stat"><span class="muted small">Messages today</span><b>${num(st.in)}</b></div>
+    <div class="stat"><span class="muted small">Text replies</span><b>${num(st.text)}</b></div>
+    <div class="stat"><span class="muted small">Voice replies</span><b>${num(st.voice)}</b></div>
+    <div class="stat"><span class="muted small">Voice left today</span><b>${num(Math.max(0, d.voiceLeft))}</b></div></div>
+   <div class="card"><h3>Setup checklist</h3>${steps.map(([ok, t, s, go]) => `<div class="check"><div class="tick ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</div><div class="grow"><b>${t}</b><div class="small muted">${s}</div></div>${ok ? '' : `<button class="btn ghost sm" data-go="${go}">Open</button>`}</div>`).join('')}</div>
+   <div class="card"><h3>Webhook for Meta</h3><p class="small muted">Paste this as the Callback URL in Meta → your app → WhatsApp → Configuration.</p>
+    <div class="row"><code class="grow">${esc(S.key === 'demo' ? 'https://n8n.yourdomain.com/webhook/va' : EP('va'))}</code><button class="btn ghost sm" id="cpy">Copy</button></div></div>`;
+  $('#view').querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { S.tab = b.dataset.go; render(); });
+  $('#cpy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(S.key === 'demo' ? '' : EP('va')); toast('Copied'); };
+}
+
+/* ---------------- CHATS ---------------- */
+function renderChats() {
+  $('#view').innerHTML = `<div class="inbox ${S.open ? 'open' : ''}" id="inbox"><div class="clist" id="clist"></div><div class="thread" id="thread"><div class="empty">Choose a chat</div></div></div>`;
+  drawChatList(); if (S.open) loadChat(S.open);
+}
+function drawChatList() {
+  const el = $('#clist'); if (!el) return; const L = S.data.chats;
+  el.innerHTML = L.length ? L.map((c) => `<div class="citem ${c.wa === S.open ? 'on' : ''}" data-wa="${esc(c.wa)}"><div class="nm"><span>${esc(c.name || '+' + c.wa)}</span><span class="small muted">${ago(c.last)}</span></div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><div class="pv grow">${esc(c.preview)}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div><div class="row" style="gap:4px;margin-top:4px">${c.label ? `<span class="pill ${c.label === 'New order' ? 'new' : ''}">🛒 ${esc(c.label)}</span>` : ''}${c.human ? '<span class="pill warn">You reply</span>' : ''}</div></div>`).join('')
+    : '<div class="empty small">No chats yet. Send a WhatsApp message to your business number from another phone.</div>';
+  el.onclick = (e) => { const it = e.target.closest('.citem'); if (it) { S.open = it.dataset.wa; $('#inbox').classList.add('open'); drawChatList(); loadChat(S.open); } };
+}
+async function loadChat(wa, quiet) {
+  const r = await api('getChat', { wa }); if (!r.ok) { if (!quiet) toast(r.error); return; }
+  const same = S.chat && S.chat.wa === wa && S.chat.msgs.length === r.chat.msgs.length && S.chat.msgs.at(-1).st === r.chat.msgs.at(-1).st;
+  S.chat = r.chat; const x = S.data.chats.find((c) => c.wa === wa); if (x) x.unread = 0;
+  if (!(quiet && same)) drawThread();
+}
+function drawThread() {
+  const c = S.chat, el = $('#thread'); if (!el || !c) return;
+  const open = c.lastIn && Date.now() - c.lastIn < 864e5, draft = $('#txt') ? $('#txt').value : '';
+  el.innerHTML = `<div class="thead"><button class="btn ghost sm back" id="bk">←</button><div class="grow"><b>${esc(c.name || '+' + c.wa)}</b><div class="small muted">+${esc(c.wa)}</div></div>
+    ${c.label ? `<button class="btn ghost sm" id="goOrder">🛒 ${esc(c.label)}</button>` : ''}
+    <label class="switch small" style="margin:0"><input type="checkbox" id="hm" ${c.human ? 'checked' : ''}> I'll reply</label></div>
+   <div class="msgs" id="msgs">${c.msgs.map((m) => `<div class="m ${m.d} ${m.voice ? 'voice' : ''}">${esc(m.t)}${m.err ? `<div class="err">⚠ ${esc(m.err)}</div>` : ''}${m.note ? `<div class="small muted">${esc(m.note)}</div>` : ''}<div class="meta">${m.d === 'out' ? (m.bot ? '🤖 ' : '👤 ') : ''}${time(m.ts)}${m.d === 'out' && m.st ? ' · ' + esc(m.st) : ''}</div></div>`).join('')}</div>
+   ${open ? `<div class="compose"><textarea id="txt" placeholder="Type a reply…">${esc(draft)}</textarea><button class="btn" id="sb">Send</button></div>`
+     : '<div class="compose small"><span class="pill warn">24-hour window closed</span><span class="muted">WhatsApp only allows template messages now.</span></div>'}`;
+  const ms = $('#msgs'); ms.scrollTop = ms.scrollHeight;
+  $('#bk').onclick = () => { S.open = ''; S.chat = null; $('#inbox').classList.remove('open'); drawChatList(); };
+  if ($('#goOrder')) $('#goOrder').onclick = () => { S.focusOrder = c.orderId; S.oFilter = 'all'; S.tab = 'orders'; render(); };
+  $('#hm').onchange = async (e) => { await api('setHuman', { wa: c.wa, human: e.target.checked }); c.human = e.target.checked; toast(c.human ? 'Bot paused in this chat' : 'Bot is answering again'); };
+  if (!open) return;
+  const send = async () => { const t = $('#txt').value.trim(); if (!t) return; $('#sb').disabled = true; const r = await api('sendText', { wa: c.wa, text: t }); $('#sb').disabled = false; if (!r.ok) toast('Not sent: ' + r.error); else $('#txt').value = ''; if (r.chat) { S.chat = r.chat; drawThread(); } };
+  $('#sb').onclick = send;
+}
+
+/* ---------------- ORDERS (review) ---------------- */
+const OST = [['new', 'New'], ['confirmed', 'Confirmed'], ['shipped', 'Shipped'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']];
+const OMSG = {
+  confirmed: (o) => `✅ Order confirmed!\n${o.product || ''}${o.qty ? ' × ' + o.qty : ''}${o.price ? ' – ₹' + o.price : ''}\nDelivery to: ${o.address || ''}${o.pin ? ' – ' + o.pin : ''}\nThank you for shopping with us 🙏`,
+  shipped: (o) => `📦 Your order ${o.id} has been shipped. It will reach you soon.`,
+  delivered: (o) => `🎉 Your order ${o.id} is delivered. Thank you!`,
+  cancelled: (o) => `Your order ${o.id} has been cancelled. Message us if you need anything.`,
+};
+function renderOrders() {
+  const all = S.data.orders || [], f = S.oFilter || 'new';
+  const list = f === 'all' ? all : all.filter((o) => o.status === f);
+  const count = (k) => all.filter((o) => o.status === k).length;
+  $('#view').innerHTML = `<h2>Orders</h2><p class="sub">When a customer confirms an order in chat, the agent fills it in here automatically — name, address, PIN, product. Check it, edit if needed, then confirm.</p>
+   <div class="seg" id="ofl">${[['new', 'To review'], ['confirmed', 'Confirmed'], ['shipped', 'Shipped'], ['all', 'All']].map(([k, l]) => `<button data-f="${k}" class="${k === f ? 'on' : ''}">${l}${k !== 'all' && count(k) ? ' · ' + count(k) : ''}</button>`).join('')}</div>
+   <div id="olist" style="margin-top:10px">${list.length ? list.map(orderCard).join('') : `<div class="card empty small">${f === 'new' ? 'No new orders to review. They appear here as soon as a customer confirms in chat.' : 'Nothing here.'}</div>`}</div>`;
+  $('#ofl').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.oFilter = b.dataset.f; renderOrders(); } };
+  $('#olist').querySelectorAll('.ocard').forEach(bindOrderCard);
+  if (S.focusOrder) { const el = document.querySelector(`.ocard[data-id="${S.focusOrder}"]`); if (el) el.scrollIntoView({ block: 'center' }); S.focusOrder = ''; }
+}
+function orderCard(o) {
+  const st = OST.find((x) => x[0] === o.status) || OST[0];
+  const fld = (k, l, ph) => `<div><label>${l}</label><input data-k="${k}" value="${esc(o[k] || '')}" placeholder="${ph || ''}"></div>`;
+  return `<div class="ocard ${o.status === 'new' ? 'new' : ''}" data-id="${esc(o.id)}">
+   <div class="top"><b>${esc(o.name || 'Customer')}</b><span class="pill ${o.status === 'new' ? 'new' : o.status === 'cancelled' ? 'bad' : ''}">${st[1]}</span><span class="grow"></span>
+    <a class="btn ghost sm" href="https://wa.me/${esc(o.wa)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost sm" data-chat>Chat</button></div>
+   <div class="meta">${esc(o.id)} · ${time(o.updated || o.created)}</div>
+   <div class="grid2">${fld('product', 'Product')}${fld('qty', 'Quantity')}${fld('price', 'Price ₹')}${fld('phone', 'Phone')}${fld('name', 'Name')}${fld('pin', 'PIN code')}</div>
+   <label>Address</label><textarea data-k="address" rows="2">${esc(o.address || '')}</textarea>
+   <label>Notes</label><input data-k="notes" value="${esc(o.notes || '')}">
+   <div class="row" style="margin-top:12px"><select data-st style="width:auto">${OST.map(([k, l]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label class="switch small" style="margin:0"><input type="checkbox" data-notify checked> Tell customer on WhatsApp</label><div class="grow"></div>
+    <button class="btn danger sm" data-del>Delete</button><button class="btn sm" data-save>Save</button>
+    ${o.status === 'new' ? '<button class="btn sm" data-confirm>✓ Confirm order</button>' : ''}</div></div>`;
+}
+function bindOrderCard(card) {
+  const id = card.dataset.id, o = S.data.orders.find((x) => x.id === id);
+  const fields = () => { const f = {}; card.querySelectorAll('[data-k]').forEach((i) => f[i.dataset.k] = i.value.trim()); return f; };
+  const save = async (status) => {
+    const f = fields(), notify = card.querySelector('[data-notify]').checked && status && status !== o.status && OMSG[status];
+    const r = await api('updateOrder', { id, fields: f, status, notify: !!notify, message: notify ? OMSG[status](Object.assign({}, o, f)) : '' });
+    if (!r.ok) return toast(r.error);
+    toast(r.sent ? (r.sent.ok ? 'Saved — customer told on WhatsApp' : 'Saved, but WhatsApp message failed: ' + r.sent.error) : 'Saved');
+    await refresh(); renderOrders();
+  };
+  card.querySelector('[data-save]').onclick = () => save(card.querySelector('[data-st]').value);
+  const c = card.querySelector('[data-confirm]'); if (c) c.onclick = () => save('confirmed');
+  card.querySelector('[data-del]').onclick = async () => { if (confirm('Delete this order?')) { await api('deleteOrder', { id }); await refresh(); renderOrders(); } };
+  card.querySelector('[data-chat]').onclick = () => { S.open = o.wa; S.tab = 'chats'; render(); };
+}
+
+/* ---------------- KNOWLEDGE ---------------- */
+const SRC_IC = { text: '📝', file: '📄', pdf: '📄', doc: '📄', chat: '💬', voice: '🎤', web: '🌐', shop: '🛍️', social: '📣' };
+let kbMode = 'file';
+function renderKB() {
+  const d = S.data, pct = Math.min(100, d.kbChars / 15000);
+  $('#view').innerHTML = `<h2>Knowledge</h2><p class="sub">Everything the agent knows about your business. It answers only from this — so the more you add, the better it sells.</p>
+   <div class="card"><h3>Business profile <span class="pill">always used</span></h3><p class="small muted">The key facts: what you sell, prices, delivery areas and time, payment (UPI / COD), return policy, shop timing, phone.</p>
+    <textarea id="prof" rows="7" placeholder="We are TEKIOM, an online store for smart electrical products…">${esc(d.cfg.profile)}</textarea>
+    <div class="row" style="margin-top:10px"><div class="grow"></div><button class="btn" id="profS">Save profile</button></div></div>
+   <div class="card"><h3>Add knowledge</h3>
+    <div class="seg" id="seg">${[['file', 'Files'], ['voice', 'Voice note'], ['web', 'Website'], ['social', 'Facebook / Instagram'], ['text', 'Type or paste']].map(([k, l]) => `<button data-m="${k}" class="${k === kbMode ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div id="kbp"></div></div>
+   <div class="card"><div class="row"><h3 class="grow" style="margin:0">Sources (${d.sources.length})</h3><span class="small muted">${num(d.kbChars)} / 15,00,000 characters</span></div>
+    <div class="bar" style="margin:10px 0 6px"><i style="width:${pct}%"></i></div>
+    <div id="srcs">${d.sources.length ? d.sources.map((s) => `<div class="src"><div class="ic">${SRC_IC[s.type] || '📄'}</div><div class="grow"><div class="nm">${esc(s.name)}</div><div class="small muted">${num(s.chars)} characters · ${new Date(s.added).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div><div class="small muted pv">${esc(s.preview)}</div></div><button class="btn danger sm" data-del="${esc(s.id)}">Delete</button></div>`).join('') : '<div class="empty small">Nothing yet. Start with your price list or product catalogue PDF.</div>'}</div></div>`;
+  $('#profS').onclick = async () => { const r = await api('saveConfig', { cfg: { profile: $('#prof').value } }); if (r.ok) { S.data.cfg = r.cfg; toast('Profile saved'); } else toast(r.error); };
+  $('#seg').onclick = (e) => { const b = e.target.closest('button'); if (b) { kbMode = b.dataset.m; $('#seg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); drawKbPanel(); } };
+  $('#srcs').onclick = async (e) => { const id = e.target.dataset.del; if (id && confirm('Delete this source from the agent\'s knowledge?')) { await api('deleteSource', { id }); await refresh(); renderKB(); } };
+  drawKbPanel();
+}
+async function afterAdd(r, label) { if (r.ok) { toast(label + ' added ✓'); await refresh(); renderKB(); } else toast(r.error || 'Failed'); }
+function drawKbPanel() {
+  const p = $('#kbp');
+  if (kbMode === 'file') {
+    p.innerHTML = `<p class="small muted">PDF, Word (.docx), text, CSV — or a WhatsApp chat export (.txt from WhatsApp → chat → ⋮ → More → Export chat → Without media). Files are read on your device; only the text is saved.</p>
+     <label class="drop" for="fi"><b>Tap to choose files</b><div class="small muted">or drop them here</div></label><input type="file" id="fi" class="hidden" multiple accept=".pdf,.docx,.txt,.md,.csv,.json,text/plain,application/pdf"><div id="fst" class="small" style="margin-top:10px"></div>`;
+    const go = async (files) => {
+      for (const f of files) {
+        $('#fst').innerHTML = `<span class="spin"></span> Reading ${esc(f.name)}…`;
+        try {
+          let text = await readFile(f); const isChat = /^\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},? \d/m.test(text.slice(0, 600));
+          if (isChat) text = cleanChat(text);
+          const r = await api('addText', { name: f.name, type: isChat ? 'chat' : /\.pdf$/i.test(f.name) ? 'pdf' : /\.docx$/i.test(f.name) ? 'doc' : 'file', text });
+          if (!r.ok) { toast(f.name + ': ' + r.error); continue; }
+        } catch (e) { toast(f.name + ': ' + e.message); }
+      }
+      $('#fst').textContent = ''; await afterAdd({ ok: true }, files.length > 1 ? files.length + ' files' : 'File');
+    };
+    $('#fi').onchange = (e) => e.target.files.length && go([...e.target.files]);
+    const dr = p.querySelector('.drop'); dr.ondragover = (e) => e.preventDefault(); dr.ondrop = (e) => { e.preventDefault(); go([...e.dataTransfer.files]); };
+  }
+  if (kbMode === 'voice') {
+    p.innerHTML = `<p class="small muted">Talk about your products, offers or answers to common questions in any language — it is turned into text and saved. You can also upload voice notes (.ogg, .opus, .mp3, .m4a).</p>
+     <label>Title</label><input id="vn" placeholder="e.g. Smart plug explained">
+     <div class="row" style="margin-top:12px"><button class="btn rec grow" id="vr">● Record</button><label class="btn ghost grow" for="vf" style="cursor:pointer">Upload audio</label><input type="file" id="vf" class="hidden" accept="audio/*,.ogg,.opus,.mp3,.m4a,.wav"></div><div id="vst" class="small" style="margin-top:10px"></div>`;
+    const go = async (blob) => { $('#vst').innerHTML = '<span class="spin"></span> Turning speech into text…'; const r = await transcribe(blob, true, $('#vn').value || blob.name || 'Voice note'); $('#vst').textContent = ''; if (r.ok) $('#vst').textContent = 'Saved: ' + r.text.slice(0, 160) + (r.text.length > 160 ? '…' : ''); await afterAdd(r, 'Voice note'); };
+    recButton($('#vr'), go); $('#vf').onchange = (e) => e.target.files[0] && go(e.target.files[0]);
+  }
+  if (kbMode === 'web') {
+    p.innerHTML = `<p class="small muted">Paste your website. For a Shopify store every product, price and description is imported automatically.</p>
+     <label>Website link</label><input id="wu" inputmode="url" placeholder="https://tekiom.com">
+     <label class="switch"><input type="checkbox" id="wc" checked> Also read up to 12 linked pages (about, FAQ, shipping…)</label>
+     <button class="btn wide" id="wb" style="margin-top:14px">Import website</button>`;
+    $('#wb').onclick = async () => { const u = $('#wu').value.trim(); if (!u) return toast('Paste a link'); $('#wb').disabled = true; $('#wb').innerHTML = '<span class="spin"></span> Reading website…'; const r = await api('addUrl', { url: u, crawl: $('#wc').checked }); $('#wb').disabled = false; $('#wb').textContent = 'Import website'; await afterAdd(r, r.added ? r.added.map((a) => a.name).join(' + ') : 'Website'); };
+  }
+  if (kbMode === 'social') {
+    p.innerHTML = `<div class="hint">Meta blocks reading pages from a plain link. For <b>your own</b> page, use a <b>Page access token</b>: open developers.facebook.com/tools/explorer → choose your app → “Get Page Access Token” → tick <code>pages_read_engagement</code> (and <code>instagram_basic</code> for Instagram) → pick your page → copy the token.</div>
+     <label>Page ID (or leave “me”)</label><input id="pg" value="me">
+     <label>Page access token</label><input id="pt" type="password" placeholder="EAAG…">
+     <p class="small muted">The token is used once for this import and not stored.</p>
+     <button class="btn wide" id="pb">Import page and Instagram posts</button>`;
+    $('#pb').onclick = async () => { $('#pb').disabled = true; $('#pb').innerHTML = '<span class="spin"></span> Importing…'; const r = await api('addMeta', { pageId: $('#pg').value, token: $('#pt').value }); $('#pb').disabled = false; $('#pb').textContent = 'Import page and Instagram posts'; await afterAdd(r, r.ok ? `Page + ${r.fbPosts} FB / ${r.igPosts} IG posts` : ''); };
+  }
+  if (kbMode === 'text') {
+    p.innerHTML = `<label>Title</label><input id="tn" placeholder="e.g. FAQ, Offer December, Price list">
+     <label>Text</label><textarea id="tt" rows="8" placeholder="Q: Do you have COD?&#10;A: Yes, cash on delivery across Kerala…"></textarea>
+     <button class="btn wide" id="tb" style="margin-top:12px">Add to knowledge</button>`;
+    $('#tb').onclick = async () => { const r = await api('addText', { name: $('#tn').value || 'Notes', type: 'text', text: $('#tt').value }); await afterAdd(r, 'Text'); };
+  }
+}
+function loadScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load reader')); document.head.appendChild(s); }); }
+async function readFile(f) {
+  if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; let out = '';
+    for (let i = 1; i <= Math.min(pdf.numPages, 200); i++) { const tc = await (await pdf.getPage(i)).getTextContent(); out += tc.items.map((x) => x.str + (x.hasEOL ? '\n' : ' ')).join('') + '\n\n'; }
+    if (out.trim().length < 30) throw new Error('No text found — this PDF may be scanned images.');
+    return out;
+  }
+  if (/\.docx$/i.test(f.name)) {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+    return (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  }
+  return await f.text();
+}
+function cleanChat(t) {
+  return t.split('\n').map((l) => l.replace(/^\[?\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},? \d{1,2}:\d{2}(:\d{2})?\s?([ap]\.?m\.?)?\]?\s?[-–]?\s?/i, ''))
+    .filter((l) => l && !/<Media omitted>|Messages and calls are end-to-end encrypted|This message was deleted/i.test(l)).join('\n');
+}
+
+/* ---------------- TEST (playground) ---------------- */
+function renderTest() {
+  $('#view').innerHTML = `<h2>Test your agent</h2><p class="sub">Talk to it like a customer. Nothing is sent on WhatsApp.</p>
+   <div class="play"><div class="msgs" id="pm">${S.play.length ? '' : '<div class="empty small">Type a question, or tap 🎙 and speak in Malayalam, English, Hindi…</div>'}</div>
+    <div class="compose" style="flex-wrap:wrap"><label class="switch small" style="margin:0 0 6px;width:100%"><input type="checkbox" id="pv"> Reply as voice even when I type</label>
+     <button class="btn rec" id="pr" aria-label="Speak">🎙</button><textarea id="pt" placeholder="Ask something…" class="grow" style="min-width:0;flex:1"></textarea><button class="btn" id="ps">Send</button></div></div>
+   <div class="row" style="margin-top:10px"><div class="grow"></div><button class="btn ghost sm" id="pc">Clear test chat</button></div>`;
+  drawPlay();
+  const ask = async (text, voiceIn, lang) => {
+    S.play.push({ role: 'user', content: text, voice: voiceIn }); drawPlay(true);
+    const mode = voiceIn || $('#pv').checked ? 'voice' : 'text';
+    const r = await api('testChat', { history: S.play.map(({ role, content }) => ({ role, content })), mode, lang });
+    if (!r.ok) { S.play.push({ role: 'assistant', content: '⚠ ' + r.error, err: true }); drawPlay(); return; }
+    const m = { role: 'assistant', content: r.reply, voice: mode === 'voice', human: r.human, order: r.order }; S.play.push(m); drawPlay();
+    if (m.voice) { m.audio = await speak(r.reply); drawPlay(); const a = [...document.querySelectorAll('#pm audio')].pop(); if (a) a.play().catch(() => {}); }
+  };
+  $('#ps').onclick = () => { const t = $('#pt').value.trim(); if (!t) return; $('#pt').value = ''; ask(t, false); };
+  $('#pt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#ps').click(); } });
+  recButton($('#pr'), async (blob) => { toast('Listening…'); const r = await transcribe(blob, false); if (!r.ok) return toast(r.error); ask(r.text, true, r.language); });
+  $('#pc').onclick = () => { S.play = []; renderTest(); };
+}
+function drawPlay(thinking) {
+  const el = $('#pm'); if (!el || !S.play.length) return;
+  el.innerHTML = S.play.map((m) => `<div class="m ${m.role === 'user' ? 'in' : 'out'} ${m.voice ? 'voice' : ''}">${m.voice ? '🎤 ' : ''}${esc(m.content)}${m.human ? '<div class="small"><span class="pill warn">would hand over to you</span></div>' : ''}${m.order ? `<div class="small" style="margin-top:4px"><span class="pill new">🛒 would create order: ${esc([m.order.product, m.order.qty && '× ' + m.order.qty, m.order.pin].filter(Boolean).join(' '))}</span></div>` : ''}${m.audio ? `<audio controls src="${m.audio}"></audio>` : ''}</div>`).join('') + (thinking ? '<div class="m out"><span class="spin"></span> thinking…</div>' : '');
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ---------------- SETTINGS ---------------- */
+function renderSettings() {
+  const c = S.data.cfg;
+  const sec = (id, title, sub, body, test) => `<div class="card" id="${id}"><h3>${title}</h3><p class="small muted">${sub}</p>${body}<div class="row" style="margin-top:14px">${test ? `<button class="btn ghost" data-test="${test}">Test</button>` : ''}<span class="small grow" data-res></span><button class="btn" data-save="${id}">Save</button></div></div>`;
+  const secret = (k, ph) => `<input data-k="${k}" type="password" placeholder="${c[k] ? 'Saved ' + esc(c[k]) + ' — leave empty to keep' : ph}">`;
+  $('#view').innerHTML = `<h2>Settings</h2><p class="sub">Keys stay on your n8n server. They are never shown again after saving.</p>
+   ${sec('s-wa', '1 · WhatsApp', 'Meta for Developers → your app → WhatsApp → API Setup. Use the permanent System User token.',
+     `<label>Phone Number ID</label><input data-k="pnid" inputmode="numeric" value="${esc(c.pnid)}"><label>WhatsApp Business Account ID</label><input data-k="wabaId" inputmode="numeric" value="${esc(c.wabaId || '')}"><label>Permanent access token</label>${secret('waToken', 'EAAG…')}`, 'testWA')}
+   <div class="card" id="s-cat"><h3>WhatsApp catalog <span class="pill">${S.data.catalog && S.data.catalog.count ? S.data.catalog.count + ' products' : 'not synced'}</span></h3>
+    <p class="small muted">Your Shopify products reach Meta through the Facebook &amp; Instagram channel. Paste that catalog's ID (Commerce Manager → your catalog → Settings), Save, then Sync. The agent then sends product cards in chat, and customers can add to cart and order inside WhatsApp. Sync again after you add or change products.</p>
+    <label>Catalog ID</label><input data-k="catalogId" inputmode="numeric" value="${esc(c.catalogId || '')}">
+    ${S.data.catalog && S.data.catalog.synced ? `<p class="small muted">Last synced ${time(S.data.catalog.synced)}${(S.data.catalog.notes || []).map((n) => '<br>• ' + esc(n)).join('')}</p>` : ''}
+    <label>Shopify store link (products are read from here)</label><input data-k="shopUrl" inputmode="url" value="${esc(c.shopUrl || '')}" placeholder="https://tekiom.in">
+    <label>Product ID format in the Meta catalog</label><select data-k="ridFormat">${[['variant', 'Shopify variant ID, e.g. 44123456789012 (Facebook & Instagram app)'], ['shopify', 'shopify_IN_productID_variantID (older Facebook channel)']].map(([v, l]) => `<option value="${v}" ${(c.ridFormat || 'variant') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <p class="small muted">Check: Commerce Manager → Catalog → Items → open any product → "Content ID". Pick the format that matches.</p>
+    <details><summary class="small">Advanced: read the Meta catalog directly</summary><label>Catalog read token (only for this Sync, not saved)</label><input id="catTok" type="text" autocomplete="off" spellcheck="false" placeholder="Token with catalog_management — leave empty to read from Shopify"></details>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="syncCat">↻ Sync catalog</button><span class="small grow" id="catRes"></span><button class="btn" data-save="s-cat">Save</button></div></div>
+   ${sec('s-ai', '2 · AI brain', 'Writes every reply. Pick the company you have an API key from.',
+     `<div class="grid2"><div><label>Provider</label><select data-k="llmProvider">${[['anthropic', 'Claude (Anthropic)'], ['openai', 'OpenAI'], ['gemini', 'Google Gemini']].map(([v, l]) => `<option value="${v}" ${c.llmProvider === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label>Model (optional)</label><input data-k="llmModel" value="${esc(c.llmModel)}" placeholder="default: claude-haiku-5-5 / gpt-4.1-mini / gemini-2.5-flash"></div></div>
+      <label>API key</label>${secret('llmKey', 'sk-…')}`, 'testAI')}
+   ${sec('s-voice', '3 · Your voice (ElevenLabs)', 'ElevenLabs → Voices → your cloned voice → copy Voice ID. API key: ElevenLabs → Developers → API Keys.',
+     `<label>ElevenLabs API key</label>${secret('elKey', 'sk_…')}<label>Voice ID</label><input data-k="voiceId" value="${esc(c.voiceId)}" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
+      <div class="grid2"><div><label>Voice model</label><input data-k="ttsModel" value="${esc(c.ttsModel)}"></div><div><label>Speech-to-text model</label><input data-k="sttModel" value="${esc(c.sttModel)}"></div></div>
+      <label>Hear your voice</label><div class="row"><input id="pvT" class="grow" value="നമസ്കാരം! ഞങ്ങളുടെ സ്മാർട്ട് പ്ലഗിന്റെ വില എഴുന്നൂറ്റി തൊണ്ണൂറ്റി ഒൻപത് രൂപയാണ്." style="flex:1;min-width:0"><button class="btn ghost" id="pvB">▶ Play</button></div><div id="pvA"></div>`, 'testVoice')}
+   ${sec('s-reply', '4 · How to reply', 'Voice replies cost more (speech-to-text + AI + voice), so keep a daily limit.',
+     `<label>Reply style</label><select data-k="replyMode">${[['mirror', 'Same as customer — voice for voice, text for text'], ['text', 'Always text'], ['voice', 'Always voice']].map(([v, l]) => `<option value="${v}" ${c.replyMode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="grid2"><div><label>Max words in a voice reply</label><input data-k="maxWords" type="number" min="15" max="120" value="${esc(c.maxWords)}"></div><div><label>Voice replies per day (limit)</label><input data-k="voiceDailyLimit" type="number" min="0" value="${esc(c.voiceDailyLimit)}"></div></div>
+      <label class="switch"><input type="checkbox" data-k="alsoText" ${c.alsoText ? 'checked' : ''}> Also send the voice reply as text</label>
+      <label class="switch"><input type="checkbox" data-k="botOn" ${c.botOn ? 'checked' : ''}> Agent is ON (replies automatically)</label>`)}
+   ${sec('s-persona', '5 · Personality', 'How the agent talks. Write in any language.',
+     `<div class="grid2"><div><label>Business name</label><input data-k="business" value="${esc(c.business)}"></div><div><label>Agent name (optional)</label><input data-k="botName" value="${esc(c.botName)}" placeholder="e.g. Minshadh"></div></div>
+      <label>Instructions</label><textarea data-k="persona" rows="5" placeholder="Talk like a friendly Kerala shop owner. Use 'chetta/chechi' politely. Always offer COD. Push the smart plug combo offer.">${esc(c.persona)}</textarea>
+      <label>Message when handing over to you</label><input data-k="handoff" value="${esc(c.handoff)}">`)}
+   <div class="card" id="s-team"><h3>People & devices</h3><p class="small muted">Who can sign in, and the phones and computers that are signed in now.</p><div id="teamBox"><span class="spin"></span></div></div>`;
+  loadTeam();
+  const v = $('#view');
+  v.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => {
+    const card = $('#' + b.dataset.save), cfg = {};
+    card.querySelectorAll('[data-k]').forEach((i) => { const k = i.dataset.k; if (i.type === 'checkbox') cfg[k] = i.checked; else if (i.type === 'password') { if (i.value.trim()) cfg[k] = i.value.trim(); } else cfg[k] = i.type === 'number' ? Number(i.value) : i.value; });
+    b.disabled = true; const r = await api('saveConfig', { cfg }); b.disabled = false;
+    if (r.ok) { S.data.cfg = r.cfg; toast('Saved'); await refresh(); renderSettings(); } else toast(r.error);
+  });
+  v.querySelectorAll('[data-test]').forEach((b) => b.onclick = async () => {
+    const res = b.parentElement.querySelector('[data-res]'); res.innerHTML = '<span class="spin"></span>';
+    const r = await api(b.dataset.test); res.innerHTML = r.ok ? `<span class="pill">✓ ${esc(r.info)}</span>` : `<span style="color:var(--bad)">${esc(r.error)}</span>`;
+  });
+  $('#syncCat').onclick = async () => { const res = $('#catRes'); res.innerHTML = '<span class="spin"></span>'; const cfg = {}; $('#s-cat').querySelectorAll('[data-k]').forEach((i) => cfg[i.dataset.k] = i.value.trim());
+    const sv = await api('saveConfig', { cfg }); if (!sv.ok) { res.innerHTML = `<span style="color:var(--bad)">${esc(sv.error)}</span>`; return; }
+    const tok = $('#catTok').value.trim(); const r = await api('syncCatalog', { catToken: /^EA[A-Za-z0-9]{40,}$/.test(tok) ? tok : '' }); if (r.ok) { toast(r.info); await refresh(); renderSettings(); } else res.innerHTML = `<span style="color:var(--bad)">${esc(r.error)}</span>`; };
+  $('#pvB').onclick = async () => { $('#pvB').disabled = true; const u = await speak($('#pvT').value); $('#pvB').disabled = false; if (u) { $('#pvA').innerHTML = `<audio controls autoplay src="${u}"></audio>`; } };
+}
+
+async function loadTeam() {
+  const box = $('#teamBox'); if (!box) return;
+  const r = await api('team'); if (!r.ok) { box.innerHTML = `<p class="small muted">${esc(r.error || '')}</p>`; return; }
+  box.innerHTML = `<p class="small">Signed in as <b>${esc(r.me)}</b>${r.role === 'owner' ? ' (owner)' : ''}</p>
+   ${r.role === 'owner' ? `<label>People who can sign in</label>${r.users.map((u) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow small">${esc(u.email)} ${u.role === 'owner' ? '<span class="pill">owner</span>' : ''} ${u.ready ? '' : '<span class="pill warn">not set up yet</span>'}</span>${u.role === 'owner' ? '' : `<button class="btn ghost sm" data-rm="${esc(u.email)}">Remove</button>`}</div>`).join('')}
+     <div class="row" style="margin-top:8px"><input id="tEmail" type="email" placeholder="partner@gmail.com" style="flex:1;min-width:0"><button class="btn sm" id="tAdd">Add</button></div>
+     <p class="small muted">They open the same link → "First time here?" → a code comes to their email → they set their own password.</p>` : ''}
+   <label>Signed-in devices</label>${r.devices.map((d) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow small">${esc(d.ua || 'Device')} ${d.me ? '<span class="pill">this device</span>' : ''}<br><span class="muted">${esc(d.email)} · last used ${time(d.last)}</span></span>${d.me ? '' : `<button class="btn ghost sm" data-out="${esc(d.id)}">Sign out</button>`}</div>`).join('') || '<p class="small muted">None</p>'}`;
+  box.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { if (confirm('Remove ' + b.dataset.rm + '?')) { const x = await api('removeUser', { email: b.dataset.rm }); x.ok ? loadTeam() : toast(x.error); } });
+  box.querySelectorAll('[data-out]').forEach((b) => b.onclick = async () => { await api('signOutDevice', { id: b.dataset.out }); toast('Signed out'); loadTeam(); });
+  if ($('#tAdd')) $('#tAdd').onclick = async () => { const x = await api('addUser', { email: $('#tEmail').value }); x.ok ? (toast('Added'), loadTeam()) : toast(x.error); };
+}
+
+/* ---------------- DEMO (no server) ---------------- */
+const Demo = (() => {
+  const H = 36e5, n = Date.now();
+  const cfg = { business: 'TEKIOM', botName: 'Minshadh', persona: 'Friendly Kerala shop owner. Always mention COD.', profile: 'TEKIOM sells smart electrical products online.\nSmart WiFi Plug 16A – ₹799\nLED Bulb 12W pack of 4 – ₹449\nDelivery across Kerala in 2–3 days, rest of India 4–6 days.\nPayment: UPI or Cash on Delivery.\n7-day replacement.', pnid: '1234567890', waToken: '••••a1b2', llmProvider: 'anthropic', llmModel: '', llmKey: '••••9xQz', elKey: '••••k3m1', voiceId: 'aBcD1234efGH', ttsModel: 'eleven_v3', sttModel: 'scribe_v2', replyMode: 'mirror', alsoText: false, voiceDailyLimit: 200, botOn: true, maxWords: 55, handoff: 'Sure 🙂 Our team will reply to you here shortly.' };
+  const sources = [
+    { id: 'S1', name: 'TEKIOM catalogue 2026.pdf', type: 'pdf', chars: 18420, added: n - 50 * H, preview: 'Smart WiFi Plug 16A — control any appliance from your phone, works with Alexa and Google…' },
+    { id: 'S2', name: 'Shopify products · tekiom.com', type: 'shop', chars: 9310, added: n - 30 * H, preview: 'Product: Smart WiFi Plug 16A Price: ₹799.00 (MRP ₹1299.00)…' },
+    { id: 'S3', name: 'Delivery and COD explained', type: 'voice', chars: 640, added: n - 5 * H, preview: 'കേരളത്തിൽ എല്ലായിടത്തും രണ്ടോ മൂന്നോ ദിവസത്തിനുള്ളിൽ ഡെലിവറി…' },
+    { id: 'S4', name: 'WhatsApp Chat with Customers.txt', type: 'chat', chars: 26400, added: n - 2 * H, preview: 'Rahul: plug alexa il work aakumo? TEKIOM: Yes, Alexa and Google Home…' }];
+  const chats = {
+    '919847000001': { wa: '919847000001', name: 'Arjun', human: false, lastIn: n - .2 * H, msgs: [
+      { d: 'in', t: '🎤 സ്മാർട്ട് പ്ലഗ് അലക്സയിൽ വർക്ക് ആകുമോ? വില എത്രയാ?', ts: n - .3 * H, voice: true },
+      { d: 'out', t: '🎤 ഉവ്വ്, നമ്മുടെ സ്മാർട്ട് പ്ലഗ് അലക്സയിലും ഗൂഗിൾ ഹോമിലും വർക്ക് ചെയ്യും. വില എഴുന്നൂറ്റി തൊണ്ണൂറ്റി ഒൻപത് രൂപയാണ്. ക്യാഷ് ഓൺ ഡെലിവറിയും ഉണ്ട്. ഓർഡർ ചെയ്യട്ടേ?', ts: n - .3 * H, bot: true, voice: true, st: 'played' },
+      { d: 'in', t: 'ok 2 ennam venam', ts: n - .2 * H },
+      { d: 'out', t: 'Super 👍 Please send your name, full address with PIN code.', ts: n - .2 * H, bot: true, st: 'read' }] },
+    '919947000002': { wa: '919947000002', name: 'Priya', human: true, unread: 1, lastIn: n - 3 * H, msgs: [
+      { d: 'in', t: 'Can I get a bulk price for 50 plugs?', ts: n - 3.1 * H },
+      { d: 'out', t: 'Bulk prices are decided by our team, I will connect you now. Sure 🙂 Our team will reply to you here shortly.', ts: n - 3.1 * H, bot: true, st: 'read' },
+      { d: 'in', t: 'Thanks, waiting', ts: n - 3 * H }] },
+  };
+  chats['919847000001'].label = 'New order'; chats['919847000001'].orderId = 'ODK7M2Q';
+  const orders = [
+    { id: 'ODK7M2Q', wa: '919847000001', status: 'new', name: 'Arjun P', phone: '+919847000001', product: 'Smart WiFi Plug 16A', qty: '2', price: '1598', address: 'Kizhakkethil House, Near Juma Masjid, Pandikkad, Malappuram', pin: '676521', notes: 'COD', created: n - .1 * H, updated: n - .1 * H },
+    { id: 'ODJ3X9B', wa: '919812300004', status: 'confirmed', name: 'Nisha', phone: '+919812300004', product: 'LED Bulb 12W (pack of 4)', qty: '1', price: '449', address: 'Manjeri', pin: '676121', notes: '', created: n - 26 * H, updated: n - 20 * H }];
+  const last = (c) => c.msgs.at(-1);
+  return { call: async (d) => {
+    await new Promise((r) => setTimeout(r, 200));
+    switch (d.action) {
+      case 'login': return { ok: true, email: 'demo@example.com', role: 'owner' };
+      case 'team': return { ok: true, me: 'demo@example.com', role: 'owner', users: [{ email: 'demo@example.com', role: 'owner', ready: true }, { email: 'partner@example.com', role: 'member', ready: false }], devices: [{ id: 'a1', email: 'demo@example.com', ua: 'Phone · Chrome/131', last: Date.now(), me: true }, { id: 'b2', email: 'demo@example.com', ua: 'Computer · Edge/131', last: Date.now() - 864e5 }] };
+      case 'syncCatalog': return { ok: true, info: '24 products synced' };
+      case 'logout': case 'signOutDevice': case 'addUser': case 'removeUser': return { ok: true };
+      case 'getAll': return { ok: true, cfg, sources, kbChars: sources.reduce((a, s) => a + s.chars, 0), stats: { in: 37, text: 21, voice: 14 }, voiceLeft: 186,
+        chats: Object.values(chats).map((c) => ({ wa: c.wa, name: c.name, preview: last(c).t.slice(0, 80), last: last(c).ts, lastIn: c.lastIn, unread: c.unread || 0, human: c.human, label: c.label || '' })).sort((a, b) => b.last - a.last), orders };
+      case 'getChat': chats[d.wa].unread = 0; return { ok: true, chat: chats[d.wa] };
+      case 'sendText': chats[d.wa].msgs.push({ d: 'out', t: d.text, ts: Date.now(), st: 'sent' }); return { ok: true, chat: chats[d.wa] };
+      case 'setHuman': chats[d.wa].human = d.human; return { ok: true };
+      case 'saveConfig': Object.assign(cfg, Object.fromEntries(Object.entries(d.cfg).filter(([k]) => !/Key|Token/.test(k)))); return { ok: true, cfg };
+      case 'addText': sources.unshift({ id: 'S' + Date.now(), name: d.name, type: d.type, chars: d.text.length, added: Date.now(), preview: d.text.slice(0, 200) }); return { ok: true };
+      case 'deleteSource': sources.splice(sources.findIndex((s) => s.id === d.id), 1); return { ok: true };
+      case 'testChat': { const q = d.history.at(-1).content; const ml = /[\u0D00-\u0D7F]/.test(q);
+        return { ok: true, reply: d.mode === 'voice' || ml ? 'നമസ്കാരം! നമ്മുടെ സ്മാർട്ട് പ്ലഗിന്റെ വില എഴുന്നൂറ്റി തൊണ്ണൂറ്റി ഒൻപത് രൂപയാണ്. കേരളത്തിൽ രണ്ട് മൂന്ന് ദിവസത്തിനുള്ളിൽ ഡെലിവറി ചെയ്യും, ക്യാഷ് ഓൺ ഡെലിവറിയും ഉണ്ട്.' : 'Hi! The Smart WiFi Plug 16A is *₹799* (MRP ₹1299). Delivery in Kerala takes 2–3 days and COD is available 👍 Shall I book one for you?' }; }
+      case 'updateOrder': { const o = orders.find((x) => x.id === d.id); Object.assign(o, d.fields || {}); if (d.status) o.status = d.status; o.updated = Date.now(); const ch = chats[o.wa]; if (ch) ch.label = { new: 'New order', confirmed: 'Order confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: '' }[o.status]; return { ok: true, order: o, sent: d.notify ? { ok: true } : null }; }
+      case 'deleteOrder': orders.splice(orders.findIndex((x) => x.id === d.id), 1); return { ok: true };
+      case 'testWA': return { ok: true, info: 'TEKIOM · +91 98470 00000 · quality GREEN' };
+      case 'testAI': return { ok: true, info: 'AI answered: OK' };
+      case 'testVoice': return { ok: true, info: 'Voice found: Minshadh (cloned)' };
+      default: return { ok: false, error: 'Not available in demo — connect your own server' };
+    }
+  } };
+})();
+</script>
+</body>
+</html>
