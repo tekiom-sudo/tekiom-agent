@@ -292,7 +292,7 @@ async function start() {
   $('#nav').onclick = (e) => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.t; render(); scrollTo(0, 0); } };
   await refresh(); render();
   clearInterval(poll);
-  poll = setInterval(async () => { if (document.hidden || (S.tab !== 'chats' && S.tab !== 'orders')) return; /* each refresh = 1 n8n execution: poll only on Chats/Orders, every 30 s */ await refresh(); if (S.tab === 'chats') { drawChatList(); if (S.open) loadChat(S.open, true); } else if (!document.activeElement || !document.activeElement.closest('.ocard')) render(); }, 30000);
+  poll = setInterval(async () => { if (document.hidden || (S.tab !== 'chats' && S.tab !== 'orders')) return; /* each refresh = 1 n8n execution: poll only on Chats/Orders, every 2 min */ await refresh(); if (S.tab === 'chats') { drawChatList(); if (S.open) loadChat(S.open, true); } else if (!document.activeElement || !document.activeElement.closest('.ocard')) render(); }, 120000);
 }
 function drawBadge() {
   const c = S.data.cfg, b = $('#hBadge');
