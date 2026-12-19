@@ -29,6 +29,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:12px
 .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;background:var(--soft);color:var(--brand2);white-space:nowrap}
 :root[data-theme=dark] .pill,:root:not([data-theme=light]) .pill{color:var(--brand)}
 .badgebtn{border:0;background:none;padding:0;cursor:pointer;font:inherit}.badgebtn .pill{padding:5px 12px;font-size:13px}.badgebtn:disabled{opacity:.5}
+.vrow{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:12px}.vrow.on{border-color:var(--brand)}.vrow .vn{flex:1 1 0;min-width:0}.vrow .vi{flex:1 0 100%;order:9;min-width:0;font-family:ui-monospace,monospace;font-size:13px}.vrow .switch{margin:0}
 .pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.v{background:var(--accsoft);color:var(--accent)}
 .hidden{display:none!important}
 h2{margin:0 0 4px;font-size:20px}h3{margin:0 0 6px;font-size:16px}.sub{margin:0 0 16px;color:var(--mute)}
@@ -194,10 +195,10 @@ async function transcribe(blob, save, name) {
   try { const r = await fetch(EP('va-stt'), { method: 'POST', body: fd }); return await r.json(); }
   catch (e) { return { ok: false, error: 'Upload failed. Check your connection and the n8n workflow.' }; }
 }
-async function speak(text) {
+async function speak(text, voiceId) {
   if (S.key === 'demo') { toast('Voice preview works once your own server is connected'); return null; }
   try {
-    const r = await fetch(EP('va-tts'), { method: 'POST', body: new URLSearchParams({ p: JSON.stringify({ key: S.key, text }) }) });
+    const r = await fetch(EP('va-tts'), { method: 'POST', body: new URLSearchParams({ p: JSON.stringify({ key: S.key, text, voiceId: voiceId || '' }) }) });
     const b = await r.blob();
     if (!r.ok || !/audio|octet/.test(b.type) || b.size < 500) { toast('Could not make audio. Check ElevenLabs key and Voice ID in Settings.'); return null; }
     return URL.createObjectURL(b);
@@ -304,6 +305,24 @@ function drawBadge() {
     S.data.cfg = r.cfg; drawBadge(); toast(on ? 'Agent is live ✅' : 'Agent paused ⏸');
     if (S.tab === 'settings' || S.tab === 'home') render();
   };
+}
+function readVoices() {
+  document.querySelectorAll('#vList .vrow').forEach((r, i) => { const v = S.voices[i]; if (v) { v.name = r.querySelector('.vn').value.trim(); v.id = r.querySelector('.vi').value.trim(); } });
+}
+function drawVoices() {
+  const box = $('#vList'); if (!box) return;
+  box.innerHTML = S.voices.map((v, i) => `<div class="vrow${v.on ? ' on' : ''}" data-i="${i}">
+    <label class="switch" title="Use this voice"><input type="checkbox" class="von" ${v.on ? 'checked' : ''}></label>
+    <input class="vn" value="${esc(v.name || '')}" placeholder="Name, e.g. Anu">
+    <input class="vi" value="${esc(v.id || '')}" placeholder="Voice ID" autocomplete="off" spellcheck="false">
+    <button class="btn ghost sm vplay" type="button" title="Hear this voice">▶</button>
+    <button class="btn ghost sm vdel" type="button" title="Remove">✕</button></div>`).join('');
+  box.querySelectorAll('.vrow').forEach((r) => {
+    const i = +r.dataset.i;
+    r.querySelector('.von').onchange = (e) => { readVoices(); if (e.target.checked && $('#vPick').value === 'single') S.voices.forEach((x, j) => x.on = j === i); else S.voices[i].on = e.target.checked; drawVoices(); };
+    r.querySelector('.vdel').onclick = () => { readVoices(); S.voices.splice(i, 1); if (S.voices.length && !S.voices.some((x) => x.on)) S.voices[0].on = true; drawVoices(); };
+    r.querySelector('.vplay').onclick = async (e) => { readVoices(); const v = S.voices[i]; if (!v.id) { toast('Paste the Voice ID first'); return; } e.target.disabled = true; const u = await speak($('#pvT').value, v.id); e.target.disabled = false; if (u) $('#pvA').innerHTML = `<p class="small muted">${esc(v.name || v.id)}</p><audio controls autoplay src="${u}"></audio>`; };
+  });
 }
 async function refresh() {
   const r = await api('getAll'); if (!r.ok) { toast(r.error); return; }
@@ -569,7 +588,9 @@ function renderSettings() {
       <div><label>Model (optional)</label><input data-k="llmModel" value="${esc(c.llmModel)}" placeholder="default: claude-haiku-5-5 / gpt-4.1-mini / gemini-2.5-flash"></div></div>
       <label>API key</label>${secret('llmKey', 'sk-…')}`, 'testAI')}
    ${sec('s-voice', '3 · Your voice (ElevenLabs)', 'ElevenLabs → Voices → your cloned voice → copy Voice ID. API key: ElevenLabs → Developers → API Keys.',
-     `<label>ElevenLabs API key</label>${secret('elKey', 'sk_…')}<label>Voice ID</label><input data-k="voiceId" value="${esc(c.voiceId)}" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
+     `<label>ElevenLabs API key</label>${secret('elKey', 'sk_…')}<label>Voices</label><p class="small muted" style="margin:0 0 6px">Add as many voices as you like. Switch ON the voice that should reply.</p>
+      <div id="vList"></div><button class="btn ghost sm" id="vAdd" type="button">+ Add voice</button>
+      <label>Which voice replies</label><select id="vPick"><option value="single" ${c.voicePick !== 'mixed' ? 'selected' : ''}>One voice — the one switched ON</option><option value="mixed" ${c.voicePick === 'mixed' ? 'selected' : ''}>Mixed — each customer gets one of the ON voices (same voice every time)</option></select>
       <div class="grid2"><div><label>Voice model</label><input data-k="ttsModel" value="${esc(c.ttsModel)}"></div><div><label>Speech-to-text model</label><input data-k="sttModel" value="${esc(c.sttModel)}"></div></div>
       <label>Hear your voice</label><div class="row"><input id="pvT" class="grow" value="നമസ്കാരം! ഞങ്ങളുടെ സ്മാർട്ട് പ്ലഗിന്റെ വില എഴുന്നൂറ്റി തൊണ്ണൂറ്റി ഒൻപത് രൂപയാണ്." style="flex:1;min-width:0"><button class="btn ghost" id="pvB">▶ Play</button></div><div id="pvA"></div>`, 'testVoice')}
    ${sec('s-reply', '4 · How to reply', 'Voice replies cost more (speech-to-text + AI + voice), so keep a daily limit.',
@@ -586,6 +607,7 @@ function renderSettings() {
   const v = $('#view');
   v.querySelectorAll('[data-save]').forEach((b) => b.onclick = async () => {
     const card = $('#' + b.dataset.save), cfg = {};
+    if (b.dataset.save === 's-voice') { readVoices(); cfg.voices = S.voices.filter((x) => x.id); cfg.voicePick = $('#vPick').value; }
     card.querySelectorAll('[data-k]').forEach((i) => { const k = i.dataset.k; if (i.type === 'checkbox') cfg[k] = i.checked; else if (i.type === 'password') { if (i.value.trim()) cfg[k] = i.value.trim(); } else cfg[k] = i.type === 'number' ? Number(i.value) : i.value; });
     b.disabled = true; const r = await api('saveConfig', { cfg }); b.disabled = false;
     if (r.ok) { S.data.cfg = r.cfg; toast('Saved'); await refresh(); renderSettings(); } else toast(r.error);
@@ -597,6 +619,10 @@ function renderSettings() {
   $('#syncCat').onclick = async () => { const res = $('#catRes'); res.innerHTML = '<span class="spin"></span>'; const cfg = {}; $('#s-cat').querySelectorAll('[data-k]').forEach((i) => cfg[i.dataset.k] = i.value.trim());
     const sv = await api('saveConfig', { cfg }); if (!sv.ok) { res.innerHTML = `<span style="color:var(--bad)">${esc(sv.error)}</span>`; return; }
     const tok = $('#catTok').value.trim(); const r = await api('syncCatalog', { catToken: /^EA[A-Za-z0-9]{40,}$/.test(tok) ? tok : '' }); if (r.ok) { toast(r.info); await refresh(); renderSettings(); } else res.innerHTML = `<span style="color:var(--bad)">${esc(r.error)}</span>`; };
+  S.voices = (c.voices && c.voices.length ? c.voices : c.voiceId ? [{ name: 'My voice', id: c.voiceId, on: true }] : [{ name: '', id: '', on: true }]).map((x) => ({ ...x }));
+  drawVoices();
+  $('#vAdd').onclick = () => { readVoices(); S.voices.push({ name: '', id: '', on: !S.voices.some((x) => x.on) }); drawVoices(); $('#vList').lastElementChild.querySelector('.vn').focus(); };
+  $('#vPick').onchange = () => { readVoices(); if ($('#vPick').value === 'single') { let seen = false; S.voices.forEach((x) => { if (x.on && seen) x.on = false; if (x.on) seen = true; }); } drawVoices(); };
   $('#pvB').onclick = async () => { $('#pvB').disabled = true; const u = await speak($('#pvT').value); $('#pvB').disabled = false; if (u) { $('#pvA').innerHTML = `<audio controls autoplay src="${u}"></audio>`; } };
 }
 
